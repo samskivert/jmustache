@@ -5,7 +5,7 @@
   <groupId>com.samskivert</groupId>
   <artifactId>jmustache</artifactId>
   <packaging>bundle</packaging>
-  <version>1.17-SNAPSHOT</version>
+  <version>1.17</version>
 
   <name>jmustache</name>
   <description>A Java implementation of the Mustache templating language.</description>
@@ -34,6 +34,7 @@
     <connection>scm:git:git://github.com/samskivert/jmustache.git</connection>
     <developerConnection>scm:git:git@github.com:samskivert/jmustache.git</developerConnection>
     <url>http://github.com/samskivert/jmustache</url>
+    <tag>jmustache-1.17</tag>
   </scm>
 
   <prerequisites>
@@ -44,7 +45,7 @@
     <source.level>11</source.level>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- This will be replaced by the release plugin -->
-    <project.build.outputTimestamp>2023-01-01T00:00:00Z</project.build.outputTimestamp>
+    <project.build.outputTimestamp>2026-12-03T18:01:13Z</project.build.outputTimestamp>
   </properties>
 
   <dependencies>
@@ -187,7 +188,7 @@
         <configuration>
           <format>xml</format>
           <maxmem>256m</maxmem>
-          <check/>
+          <check />
         </configuration>
       </plugin>
 
