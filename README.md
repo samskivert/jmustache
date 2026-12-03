@@ -34,8 +34,8 @@ Get It
 ======
 
 JMustache is available via Maven Central and can thus be easily added to your Maven, Ivy, etc.
-projects by adding a dependency on `com.samskivert:jmustache:1.15`. Or download the pre-built
-[jar file](https://repo1.maven.org/maven2/com/samskivert/jmustache/1.15/jmustache-1.15.jar).
+projects by adding a dependency on `com.samskivert:jmustache:1.17`. Or download the pre-built
+[jar file](https://repo1.maven.org/maven2/com/samskivert/jmustache/1.17/jmustache-1.17.jar).
 
 Documentation
 =============
