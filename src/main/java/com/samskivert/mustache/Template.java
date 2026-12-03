@@ -97,7 +97,8 @@ public class Template {
           * <ul><li> Whitespace inside tags is not preserved: i.e. {@code {{ foo.bar }}} becomes
           * {@code {{foo.bar}}}.
           * <li> If the delimiters are changed by the template, those are not preserved.
-          * The delimiters configured on the {@link Compiler} are used for all decompilation.
+          * The delimiters configured on the {@link Mustache.Compiler} are used for all
+          * decompilation.
           * </ul>
           *
           * <p>This feature is meant to enable use of lambdas for i18n such that you can recover
