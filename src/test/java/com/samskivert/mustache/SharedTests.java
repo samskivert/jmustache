@@ -869,6 +869,27 @@ public abstract class SharedTests
              }));
     }
 
+    @Test public void testLambdaDecompilePartial () {
+        test(Mustache.compiler().withLoader(partials(entry("partial", "P"))),
+             "Foo {{>partial}}", "{{#lam}}Foo {{>partial}}{{/lam}}",
+             context("lam", new Mustache.Lambda() {
+               public void execute (Template.Fragment frag, Writer out) throws IOException {
+                   out.write(frag.decompile());
+               }
+             }));
+    }
+
+    @Test public void testLambdaDecompileParent () {
+        test(Mustache.compiler().withLoader(partials(entry("parent", "{{$block}}B{{/block}}"))),
+             "Foo {{<parent}}{{$block}}C{{/block}}{{/parent}}",
+             "{{#lam}}Foo {{<parent}}{{$block}}C{{/block}}{{/parent}}{{/lam}}",
+             context("lam", new Mustache.Lambda() {
+               public void execute (Template.Fragment frag, Writer out) throws IOException {
+                   out.write(frag.decompile());
+               }
+             }));
+    }
+
     @Test public void testLambdaFragExecTemplate () {
         Template a = Mustache.compiler().compile("{{value}} should be A");
         Template b = Mustache.compiler().compile("{{value}} should be B");
