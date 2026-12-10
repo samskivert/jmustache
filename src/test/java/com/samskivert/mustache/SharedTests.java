@@ -890,6 +890,23 @@ public abstract class SharedTests
              }));
     }
 
+    @Test public void testLambdaDecompileUnescaped () {
+        // triple mustaches come back as {{&name}}, which means the same thing
+        test("{{&a}} {{&b}} {{c}}", "{{#lam}}{{&a}} {{{b}}} {{c}}{{/lam}}",
+             context("lam", new Mustache.Lambda() {
+               public void execute (Template.Fragment frag, Writer out) throws IOException {
+                   out.write(frag.decompile());
+               }
+             }));
+        // with HTML escaping turned off, plain variables still come back as plain variables
+        test(Mustache.compiler().escapeHTML(false), "{{&a}} {{c}}", "{{#lam}}{{&a}} {{c}}{{/lam}}",
+             context("lam", new Mustache.Lambda() {
+               public void execute (Template.Fragment frag, Writer out) throws IOException {
+                   out.write(frag.decompile());
+               }
+             }));
+    }
+
     @Test public void testLambdaFragExecTemplate () {
         Template a = Mustache.compiler().compile("{{value}} should be A");
         Template b = Mustache.compiler().compile("{{value}} should be B");
