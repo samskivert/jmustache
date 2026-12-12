@@ -1178,7 +1178,7 @@ public class Mustache {
             super(compiler, name, line, indent);
         }
         @Override public void decompile (Delims delims, StringBuilder into) {
-            delims.addTag('<', _name, into);
+            delims.addTag('>', _name, into);
         }
         @Override public void visit (Visitor visitor) {
             if (visitor.visitInclude(_name)) {
@@ -1241,6 +1241,8 @@ public class Mustache {
         }
         @Override public void decompile (Delims delims, StringBuilder into) {
             delims.addTag('<', _name, into);
+            for (Template.Segment seg : _segs) seg.decompile(delims, into);
+            delims.addTag('/', _name, into);
         }
         @Override public void visit (Visitor visitor) {
             if (visitor.visitParent(_name)) {
