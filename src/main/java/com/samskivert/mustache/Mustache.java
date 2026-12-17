@@ -984,7 +984,11 @@ public class Mustache {
 
             case '&':
                 requireNoNewlines(tag, tagLine);
-                _segs.add(new VariableSegment(tag1, tagLine, _comp.formatter, Escapers.NONE));
+                _segs.add(new VariableSegment(tag1, tagLine, _comp.formatter, Escapers.NONE) {
+                    @Override public void decompile (Delims delims, StringBuilder into) {
+                        delims.addTag('&', _name, into);
+                    }
+                });
                 return this;
 
             default:
