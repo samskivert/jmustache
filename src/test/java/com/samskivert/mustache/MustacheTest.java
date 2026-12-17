@@ -6,6 +6,8 @@ package com.samskivert.mustache;
 
 import java.io.IOException;
 import java.io.Writer;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Collections;
@@ -140,6 +142,28 @@ public class MustacheTest extends SharedTests
                  long longm () { return 0l; }
                  float floatm () { return 0f; }
                  double doublem () { return 0d; }
+             });
+    }
+
+    @Test public void testSectionWithFalseyZeroKeepsNonZeroFractions () {
+        test(Mustache.compiler().zeroIsFalse(true),
+             "floatv doublev negv bigdec bigint |",
+             "{{#floatv}}floatv {{/floatv}}" +
+             "{{#doublev}}doublev {{/doublev}}" +
+             "{{#negv}}negv {{/negv}}" +
+             "{{#bigdec}}bigdec {{/bigdec}}" +
+             "{{#bigint}}bigint {{/bigint}}" +
+             "{{#bigdec0}}bigdec0 {{/bigdec0}}" +
+             "{{#bigint0}}bigint0 {{/bigint0}}|" +
+             "{{^doublev}}!doublev{{/doublev}}",
+             new Object() {
+                 Float floatv = 0.25f;
+                 Double doublev = 0.5d;
+                 Double negv = -0.1d;
+                 BigDecimal bigdec = new BigDecimal("0.01");
+                 BigInteger bigint = BigInteger.ONE.shiftLeft(64);
+                 BigDecimal bigdec0 = new BigDecimal("0.00");
+                 BigInteger bigint0 = BigInteger.ZERO;
              });
     }
 

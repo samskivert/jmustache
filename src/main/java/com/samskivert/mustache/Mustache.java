@@ -8,6 +8,8 @@ import java.io.IOException;
 import java.io.Reader;
 import java.io.StringReader;
 import java.io.Writer;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -208,7 +210,15 @@ public class Mustache {
           * values are considered falsey. */
         public boolean isFalsey (Object value) {
             return ((emptyStringIsFalse && isEmptyCharSequence(formatter.format(value))) ||
-                    (zeroIsFalse && (value instanceof Number) && ((Number)value).longValue() == 0));
+                    (zeroIsFalse && (value instanceof Number) && isZero((Number)value)));
+        }
+
+        private static boolean isZero (Number value) {
+            // longValue() truncates, so check non-integral and big types without it
+            if (value instanceof BigDecimal) return ((BigDecimal)value).signum() == 0;
+            if (value instanceof BigInteger) return ((BigInteger)value).signum() == 0;
+            if (value instanceof Double || value instanceof Float) return value.doubleValue() == 0;
+            return value.longValue() == 0;
         }
 
         /**
