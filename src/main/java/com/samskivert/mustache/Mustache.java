@@ -880,11 +880,11 @@ public class Mustache {
 
         public void addTag (char prefix, String name, StringBuilder into) {
             into.append(start1);
-            into.append(start2);
+            if (start2 != NO_CHAR) into.append(start2);
             if (prefix != ' ') into.append(prefix);
             into.append(name);
             into.append(end1);
-            into.append(end2);
+            if (end2 != NO_CHAR) into.append(end2);
         }
 
         Delims copy () {
