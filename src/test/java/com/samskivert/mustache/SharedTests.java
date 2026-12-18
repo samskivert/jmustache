@@ -907,6 +907,17 @@ public abstract class SharedTests
              }));
     }
 
+    @Test public void testLambdaDecompileSingleCharDelims () {
+        // single character default delims come back without any filler characters
+        test(Mustache.compiler().withDelims("[ ]"), "x [a] [&a] [#s][b][/s]",
+             "[#lam]x [a] [&a] [#s][b][/s][/lam]",
+             context("lam", new Mustache.Lambda() {
+               public void execute (Template.Fragment frag, Writer out) throws IOException {
+                   out.write(frag.decompile());
+               }
+             }));
+    }
+
     @Test public void testLambdaFragExecTemplate () {
         Template a = Mustache.compiler().compile("{{value}} should be A");
         Template b = Mustache.compiler().compile("{{value}} should be B");
