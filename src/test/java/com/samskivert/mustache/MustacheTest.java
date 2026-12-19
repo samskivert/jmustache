@@ -17,6 +17,8 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TimeZone;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.DoubleAdder;
 
 import org.junit.Test;
 import static org.junit.Assert.fail;
@@ -164,6 +166,20 @@ public class MustacheTest extends SharedTests
                  BigInteger bigint = BigInteger.ONE.shiftLeft(64);
                  BigDecimal bigdec0 = new BigDecimal("0.00");
                  BigInteger bigint0 = BigInteger.ZERO;
+             });
+    }
+
+    @Test public void testSectionWithFalseyZeroKeepsOtherNonZeroNumbers () {
+        test(Mustache.compiler().zeroIsFalse(true), "half |",
+             "{{#half}}half {{/half}}" +
+             "{{#zero}}zero {{/zero}}" +
+             "{{#along0}}along0 {{/along0}}|" +
+             "{{^half}}!half{{/half}}",
+             new Object() {
+                 DoubleAdder half = new DoubleAdder();
+                 { half.add(0.5); }
+                 DoubleAdder zero = new DoubleAdder();
+                 AtomicLong along0 = new AtomicLong();
              });
     }
 

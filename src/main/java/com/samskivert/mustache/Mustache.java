@@ -218,7 +218,8 @@ public class Mustache {
             if (value instanceof BigDecimal) return ((BigDecimal)value).signum() == 0;
             if (value instanceof BigInteger) return ((BigInteger)value).signum() == 0;
             if (value instanceof Double || value instanceof Float) return value.doubleValue() == 0;
-            return value.longValue() == 0;
+            // other Number types (DoubleAdder, custom types) may be fractional or exceed a long
+            return value.longValue() == 0 && value.doubleValue() == 0;
         }
 
         /**
