@@ -33,9 +33,13 @@ import com.samskivert.mustache.Mustache.BlockSegment;
  * behavior if the resolved name corresponds to a section. {@link Boolean} is used for showing or
  * hiding sections without binding a sub-context. Arrays, {@link Iterator} and {@link Iterable}
  * implementations are used for sections that repeat, with the context bound to the elements of the
- * array, iterator or iterable. Lambdas are current unsupported, though they would be easy enough
- * to add if desire exists. See the <a href="http://mustache.github.com/mustache.5.html">Mustache
+ * array, iterator or iterable. See the <a href="https://mustache.github.io/mustache.5.html">Mustache
  * documentation</a> for more details on section behavior. </p>
+ *
+ * <p> If {@code foo} resolves to a {@link Mustache.Lambda}, the section {@code {{#foo}}{{/foo}}}
+ * invokes it with the section's template fragment. The variable tag {@code {{foo}}} formats the
+ * lambda object without invoking it. To compute a value for {@code {{foo}}}, define a no-argument
+ * method on the context object, for example {@code public String getFoo() { return "bar"; }}. </p>
  */
 public class Template {
 
