@@ -388,6 +388,15 @@ public abstract class SharedTests
              context("one", "foo", "two", "bar", "three", "baz"));
     }
 
+    @Test public void testDelimiterChangeSharingStartChar () {
+        // the new delimiters may start with the same character as the current ones
+        test("foo bar baz", "{{one}} {{={% %}=}}{%two%} {%={{ }}=%}{{three}}",
+             context("one", "foo", "two", "bar", "three", "baz"));
+        test("foo bar", "{{one}} {{={ }=}}{two}", context("one", "foo", "two", "bar"));
+        test("foo bar", "{{=<% %>=}}<%one%> <%=< >=%><two>",
+             context("one", "foo", "two", "bar"));
+    }
+
     @Test public void testUnescapeHTML () {
         check("<b>", Mustache.compiler().escapeHTML(true).compile("{{&a}}").
               execute(context("a", "<b>")));
