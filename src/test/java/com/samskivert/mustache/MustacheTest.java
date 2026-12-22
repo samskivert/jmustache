@@ -323,4 +323,33 @@ public class MustacheTest extends SharedTests
             defaultValue("missing");
         test(comp, "hello:missing", "{{foo.bar.baz}}:{{foo.bar.quux}}", ctx);
     }
+
+    @Test public void testNoAccessCoercionGetters () {
+        Mustache.Compiler comp = Mustache.compiler().
+            withCollector(new DefaultCollector(false)).
+            defaultValue("missing");
+        test(comp, "bar:true:missing", "{{foo}}:{{ready}}:{{class}}", new Getters());
+        // a getter of a non-public class is left alone, invoking it would need access coercion
+        test(comp, "missing", "{{foo}}", new HiddenGetters());
+    }
+
+    @Test public void testGetterBeforeField () {
+        test("getter", "{{foo}}", new GetterAndField());
+        test(Mustache.compiler().withCollector(new DefaultCollector(false)),
+             "getter", "{{foo}}", new GetterAndField());
+    }
+
+    public static class Getters {
+        public String getFoo () { return "bar"; }
+        public boolean isReady () { return true; }
+    }
+
+    static class HiddenGetters {
+        public String getFoo () { return "bar"; }
+    }
+
+    public static class GetterAndField {
+        public String foo = "field";
+        public String getFoo () { return "getter"; }
+    }
 }
