@@ -772,11 +772,12 @@ public class Mustache {
                         parseChar(NO_CHAR);
                     }
 
-                } else if (c == delims.start1 && text.length() > 0 && text.charAt(0) != '!') {
+                } else if (c == delims.start1 && text.length() > 0 &&
+                           text.charAt(0) != '!' && text.charAt(0) != '=') {
                     // if we've already matched some tag characters and we see a new start tag
                     // character (e.g. "{{foo {" but not "{{{"), treat the already matched text as
                     // plain text and start matching a new tag from this point, unless we're in
-                    // a comment tag.
+                    // a comment tag or a set delimiter tag (e.g. "{{={% %}=}}").
                     restoreStartTag(text, delims);
                     accum.addTextSegment(text);
                     tagStartColumn = column;
