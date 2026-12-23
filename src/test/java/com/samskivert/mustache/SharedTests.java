@@ -442,6 +442,18 @@ public abstract class SharedTests
               compile("{{a}}").execute(context("a", "[b]")));
     }
 
+    @Test public void testUserDefinedEscapingDoesNotReescapeReplacements() {
+        // the multi-char key forces the non-lookup escaper; its output must
+        // not be fed back through later replacements
+        Mustache.Escaper escaper = Escapers.simple(new String[][] {
+            { "&", "&amp;" },
+            { "amp", "AMP" }
+        });
+        check("&amp;", escaper.escape("&"));
+        check("AMP", escaper.escape("amp"));
+        check("&amp;AMP", escaper.escape("&amp"));
+    }
+
     @Test public void testPartialDelimiterMatch () {
         check("{bob}", Mustache.compiler().compile("{bob}").execute(EMPTY));
         check("bar", Mustache.compiler().compile("{{bob}bob}}").execute(context("bob}bob", "bar")));

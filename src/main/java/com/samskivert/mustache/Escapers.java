@@ -43,10 +43,31 @@ public class Escapers
         // our lookup replacements are not 7 bit ascii.
         return new Mustache.Escaper() {
             @Override public String escape (String text) {
-                for (String[] escape : repls) {
-                    text = text.replace(escape[0], escape[1]);
+                // Replace in a single pass over the original text, like the
+                // lookup table escaper above, so that replacement text is
+                // never itself re-escaped by a later replacement. For
+                // example simple({"&", "&amp;"}, {"amp", "AMP"}) must turn
+                // "&" into "&amp;", not "&AMP;".
+                StringBuilder sb = null;
+                int pos = 0;
+                while (pos < text.length()) {
+                    String[] matched = null;
+                    for (String[] escape : repls) {
+                        if (!escape[0].isEmpty() && text.startsWith(escape[0], pos)) {
+                            matched = escape;
+                            break;
+                        }
+                    }
+                    if (matched == null) {
+                        if (sb != null) sb.append(text.charAt(pos));
+                        pos++;
+                    } else {
+                        if (sb == null) sb = new StringBuilder(text.length()).append(text, 0, pos);
+                        sb.append(matched[1]);
+                        pos += matched[0].length();
+                    }
                 }
-                return text;
+                return (sb == null) ? text : sb.toString();
             }
         };
     }
