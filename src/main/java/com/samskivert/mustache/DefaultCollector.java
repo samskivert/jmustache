@@ -6,6 +6,7 @@ package com.samskivert.mustache;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -90,8 +91,31 @@ public class DefaultCollector extends BasicCollector
             } catch (Exception e) {
                 // fall through
             }
+
+            String upperName = Character.toUpperCase(name.charAt(0)) + name.substring(1);
+            try {
+                Method m = clazz.getMethod("get" + upperName);
+                if (isPublicGetter(m) && !m.getReturnType().equals(void.class)) return m;
+            } catch (Exception e) {
+                // fall through
+            }
+
+            try {
+                Method m = clazz.getMethod("is" + upperName);
+                if (isPublicGetter(m) && (m.getReturnType().equals(boolean.class) ||
+                                          m.getReturnType().equals(Boolean.class))) return m;
+            } catch (Exception e) {
+                // fall through
+            }
         }
         return null;
+    }
+
+    // a getter of a non-public class cannot be invoked without access coercion, and the methods
+    // of Object are not getters: the coercing lookup does not use getClass() for "class" either
+    private static boolean isPublicGetter (Method m) {
+        Class<?> dclass = m.getDeclaringClass();
+        return dclass != Object.class && Modifier.isPublic(dclass.getModifiers());
     }
 
     protected Method getIfaceMethod (Class<?> clazz, String name) {
