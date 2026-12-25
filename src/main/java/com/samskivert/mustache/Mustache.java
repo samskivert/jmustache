@@ -796,6 +796,12 @@ public class Mustache {
             case MATCHING_END:
                 if (c == delims.end2) {
                     if (text.length() > 0 && text.charAt(0) == '=') {
+                        // the tag must close with '=' too, otherwise we'd chop off the last
+                        // character of the new end delimiter (e.g. {{=<% %>}} would set it to %)
+                        if (text.length() > 1 && text.charAt(text.length()-1) != '=') {
+                            throw new MustacheParseException(
+                                "Invalid set delimiter tag: '" + text + "' must end with '='", line);
+                        }
                         // a lone '=' ({{=}}) has no delimiters at all; let updateDelims reject it
                         String dtext = (text.length() > 1) ? text.substring(1, text.length()-1) : "";
                         delims.updateDelims(dtext);
