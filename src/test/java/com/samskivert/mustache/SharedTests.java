@@ -397,6 +397,24 @@ public abstract class SharedTests
              context("one", "foo", "two", "bar"));
     }
 
+    @Test public void testDelimiterChangeMissingClosingEquals () {
+        // without the closing '=' the last character of the new end delimiter used to be dropped,
+        // so {{=<% %>}} silently set the end delimiter to '%'
+        for (String tmpl : new String[] { "{{=<% %>}}<%foo%>", "{{=[ ]]}}[foo]" }) {
+            try {
+                Mustache.compiler().compile(tmpl);
+                fail("Expected MustacheParseException for " + tmpl);
+            } catch (MustacheParseException e) {} // expected
+        }
+        try {
+            Mustache.compiler().compile("a\n{{=<% %>}}");
+            fail("Expected MustacheParseException");
+        } catch (MustacheParseException e) {
+            check("Invalid set delimiter tag: '=<% %>' must end with '=' @ line 2",
+                  e.getMessage());
+        }
+    }
+
     @Test public void testUnescapeHTML () {
         check("<b>", Mustache.compiler().escapeHTML(true).compile("{{&a}}").
               execute(context("a", "<b>")));
