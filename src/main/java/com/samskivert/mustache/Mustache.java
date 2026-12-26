@@ -470,13 +470,15 @@ public class Mustache {
             if (seg instanceof StandaloneSection) {
                 StandaloneSection sect = (StandaloneSection)seg;
                 String indent = "";
-                if (prevBlank && sect.firstLeadsBlank()) {
+                // a parent without blocks has no content to trim, it stands alone like a partial
+                boolean empty = seg instanceof ParentTemplateSegment && sect._segs().length == 0;
+                if (prevBlank && (empty ? nextBlank : sect.firstLeadsBlank())) {
                     if (prev != null)  {
                         // capture the indent before we trim
                         indent = prev.indent();
                         segs[ii-1] = prev.trimTrailBlank();
                     }
-                    sect.trimFirstBlank();
+                    if (!empty) sect.trimFirstBlank();
                     sect.standaloneStart(true);
                 }
                 if (nextBlank && sect.lastTrailsBlank()) {
@@ -497,14 +499,12 @@ public class Mustache {
                     String indent = (prev != null) ? prev.indent() : "";
                     include._standalone = true;
                     if (!indent.equals("")) {
-                        include = include.indent(indent, pseg == null,nseg == null);
+                        // the partial indents all of its lines, including the first
+                        segs[ii-1] = prev.trimTrailBlank();
+                        include = include.indent(indent, true, nseg == null);
                         segs[ii] = include;
                     }
-                    /*
-                     * We trim the end because partials follow standalone just like blocks.
-                     * HOWEVER we do NOT trim the previous StringSegment as it provides the partial indentation.
-                     * See indentSegs.
-                     */
+                    // We trim the end because partials follow standalone just like blocks.
                     if (next != null) {
                         segs[ii+1] = next.trimLeadBlank();
                     }
@@ -513,6 +513,7 @@ public class Mustache {
             // potentially trim around non-printing (comments/delims) segments
             else if (seg instanceof FauxSegment) {
                 if (prevBlank && nextBlank) {
+                    ((FauxSegment)seg)._standalone = true;
                     if (pseg != null) segs[ii-1] = prev.trimTrailBlank();
                     if (nseg != null) segs[ii+1] = next.trimLeadBlank();
                 }
@@ -603,12 +604,12 @@ public class Mustache {
             }
             else if (seg instanceof IncludedTemplateSegment) {
                 /*
-                 * If we are standalone then we rely on the indentation already present before the
-                 * partial tag.
+                 * If we are standalone then we own the whole line. The blank before the tag was
+                 * moved into the partial during the trim process.
                  * [  WS ]{{> partial }}[\n]
                  *
-                 * That is partial tags do not have the trailing blank removed during the trim process.
-                 * This avoids needlessley creating StringSegment tags.
+                 * That is the partial indents its first line like any other, and leaves nothing
+                 * behind if it turns out to be empty.
                  */
                 if (seg.isStandalone()) {
                     boolean last;
@@ -621,9 +622,7 @@ public class Mustache {
                     else {
                         last = true;
                     }
-                    // Again first = false here because we
-                    //already have the indentation set on a previous segment
-                    copy = seg.indent(indent, false, last);
+                    copy = seg.indent(indent, true, last);
                 }
                 else {
                     copy = seg;
@@ -641,6 +640,20 @@ public class Mustache {
             return copySegs;
         }
         return _segs;
+    }
+
+    /**
+     * Whether {@link #indentSegs} can indent the first line of the segments. It cannot if the line
+     * starts with a tag that is not standalone, such as a variable.
+     */
+    static boolean indentsFirstLine (Template.Segment[] segs) {
+        for (Template.Segment seg : segs) {
+            if (seg instanceof StandaloneSection) return ((StandaloneSection)seg).isStandaloneStart();
+            // a standalone comment does not leave a line behind, so look at what follows it
+            if (seg instanceof FauxSegment && seg.isStandalone()) continue;
+            return seg instanceof StringSegment || seg.isStandalone();
+        }
+        return true;
     }
 
     static Template.Segment[] replaceBlockSegs(Template.Segment[] _segs, Map<String, BlockSegment> blocks) {
@@ -1194,6 +1207,7 @@ public class Mustache {
             super(compiler, name, line, indent);
         }
         @Override public void decompile (Delims delims, StringBuilder into) {
+            into.append(_indent); // was trimmed from the text before the tag
             delims.addTag('>', _name, into);
         }
         @Override public void visit (Visitor visitor) {
@@ -1256,6 +1270,7 @@ public class Mustache {
             return copy.toArray(new Template.Segment[] {});
         }
         @Override public void decompile (Delims delims, StringBuilder into) {
+            into.append(_indent); // was trimmed from the text before the tag
             delims.addTag('<', _name, into);
             for (Template.Segment seg : _segs) seg.decompile(delims, into);
             delims.addTag('/', _name, into);
@@ -1286,7 +1301,9 @@ public class Mustache {
                 }
             }
             blocks.putAll(_blocks);
-            return super._loadTemplate().replaceBlocks(blocks);
+            if (blocks.isEmpty()) return super._loadTemplate();
+            // The blocks we were given are not indented, so only the first line can be.
+            return _comp.loadTemplate(_name).replaceBlocks(blocks).prepend(_indent);
         }
         // Parents have an unusual condition
         // where if they are empty the end tag still
@@ -1628,8 +1645,9 @@ public class Mustache {
         @Override public void decompile (Delims delims, StringBuilder into) {} // nada
         @Override public void visit (Visitor visit) {}
         @Override FauxSegment indent (String indent, boolean first, boolean last) { return this; }
-        @Override boolean isStandalone () { return true; }
+        @Override boolean isStandalone () { return _standalone; }
         @Override public String toString () { return "Faux"; }
+        protected boolean _standalone;
     }
 
     /** Used when we have only a single character delimiter. */

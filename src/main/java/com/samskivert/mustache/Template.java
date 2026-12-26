@@ -178,10 +178,19 @@ public class Template {
         if (indent.equals("")) {
             return this;
         }
-        Segment[] copySegs = Mustache.indentSegs(_segs, indent, false,false);
-        if (copySegs == _segs) {
+        boolean first = Mustache.indentsFirstLine(_segs);
+        Segment[] copySegs = Mustache.indentSegs(_segs, indent, first, false);
+        Template copy = (copySegs == _segs) ? this : new Template(copySegs, _compiler);
+        return first ? copy : copy.prepend(indent);
+    }
+
+    protected Template prepend (String text) {
+        if (text.equals("")) {
             return this;
         }
+        Segment[] copySegs = new Segment[_segs.length + 1];
+        copySegs[0] = new Mustache.StringSegment(text, true);
+        System.arraycopy(_segs, 0, copySegs, 1, _segs.length);
         return new Template(copySegs, _compiler);
     }
 
