@@ -295,6 +295,86 @@ public abstract class SharedTests
                 "|\n {{>partial}}\n|\n", context("content", "<\n->"));
     }
 
+    @Test public void testNestedPartialIndentAtLineStart () {
+        testIndentedOuter("  items:\n  - A\n  - B\n", context(),
+                entry("outer", "items:\n{{>row}}\n"), entry("row", "- A\n- B\n"));
+    }
+
+    @Test public void testNestedPartialIndentAtLineStartCRLF () {
+        testIndentedOuter("  items:\r\n  - A\r\n  - B\r\n", context(),
+                entry("outer", "items:\r\n{{>row}}\r\n"), entry("row", "- A\r\n- B\r\n"));
+    }
+
+    @Test public void testConsecutiveNestedPartialIndent () {
+        testIndentedOuter("  - A\n  - B\n  - A\n  - B\n", context(),
+                entry("outer", "{{>row}}\n{{>row}}\n"), entry("row", "- A\n- B\n"));
+    }
+
+    @Test public void testNestedPartialIndentInLoop () {
+        testIndentedOuter("  items:\n  - 1\n  - 2\n", context("list", Arrays.asList(1, 2)),
+                entry("outer", "items:\n{{#list}}\n{{>row}}\n{{/list}}\n"), entry("row", "- {{.}}\n"));
+    }
+
+    @Test public void testNestedPartialIndentWithVariableAtTheStart () {
+        testIndentedOuter("  items:\n  x: 1\n  b: 2\n", context("name", "x"),
+                entry("outer", "items:\n{{>row}}\n"), entry("row", "{{name}}: 1\nb: 2\n"));
+    }
+
+    @Test public void testNestedPartialIndentWithoutOutput () {
+        testIndentedOuter("  items:\n  end\n", context(),
+                entry("outer", "items:\n{{>row}}\nend\n"), entry("row", ""));
+        testIndentedOuter("  items:\n  end\n", context("show", false),
+                entry("outer", "items:\n{{#show}}\nrow\n{{/show}}\nend\n"));
+    }
+
+    @Test public void testNestedPartialIndentAfterOtherContent () {
+        testIndentedOuter("  items:\n   - A\n   - B\n", context(),
+                entry("outer", "items:\n {{>row}}\n"), entry("row", "- A\n- B\n"));
+        testIndentedOuter("  items:\n  x\n", context("name", "x"),
+                entry("outer", "items:\n{{name}}\n"));
+        testIndentedOuter("  items: A\nB\n", context(),
+                entry("outer", "items: {{>row}}\n"), entry("row", "A\nB"));
+        testIndentedOuter("  A items\n", context(),
+                entry("outer", "{{>row}} items\n"), entry("row", "A"));
+    }
+
+    @Test public void testPartialIndentWithLoopAtStart () {
+        testIndentedOuter("  - 1\n  - 2\n", context("list", Arrays.asList(1, 2)),
+                entry("outer", "{{#list}}\n- {{.}}\n{{/list}}\n"));
+    }
+
+    @Test public void testPartialIndentWithCommentAtStart () {
+        testIndentedOuter("  t\n  z\n", context(), entry("outer", "{{! c }}\nt\nz\n"));
+        // a comment that shares its line with other content
+        testIndentedOuter("  x\n", context("name", "x"),
+                entry("outer", "{{! c }}\n{{! c }}{{name}}\n"));
+        testIndentedOuter("  a\n  x b\n", context("name", "x"),
+                entry("outer", "a\n{{! c }}{{name}}{{! c }} b\n"));
+    }
+
+    @Test public void testPartialIndentWithEmptyParent () {
+        String outer = "items:\n{{<p}}{{/p}}\nend\n";
+        testIndentedOuter("  items:\n  p1\n  p2\n  end\n", context(),
+                entry("outer", outer), entry("p", "p1\np2\n"));
+        testIndentedOuter("  items:\n  end\n", context(), entry("outer", outer), entry("p", ""));
+        testIndentedOuter("  p1\n  p2\n  end\n", context(),
+                entry("outer", "{{! c }}\n{{<p}}{{/p}}\nend\n"), entry("p", "p1\np2\n"));
+    }
+
+    @Test public void testIndentedParentWithOverriddenBlock () {
+        Mustache.TemplateLoader loader = partials(
+                entry("page", "{{<layout}}{{$body}}\nB\n{{/body}}{{/layout}}\n"),
+                entry("layout", "body:\n  {{<base}}{{/base}}\nend\n"),
+                entry("base", "{{$body}}\ndefault\n{{/body}}\n"));
+        test(Mustache.compiler().withLoader(loader), "body:\n  default\nend\n", "{{>layout}}\n", context());
+        test(Mustache.compiler().withLoader(loader), "body:\n  B\nend\n\n", "{{>page}}\n", context());
+    }
+
+    @SafeVarargs
+    protected final void testIndentedOuter (String expected, Object ctx, Map.Entry<String, String> ... entries) {
+        test(Mustache.compiler().withLoader(partials(entries)), expected, "  {{>outer}}\n", ctx);
+    }
+
     @Test public void testStandalonePartialOnFirstLine () {
         Mustache.Compiler comp = Mustache.compiler().withLoader(partials(entry("s", "S")));
         test(comp, "S>", "{{>s}}\n>", context());
@@ -898,6 +978,18 @@ public abstract class SharedTests
                    out.write(frag.decompile());
                }
              }));
+    }
+
+    @Test public void testLambdaDecompileIndentedPartial () {
+        Mustache.Compiler comp = Mustache.compiler().withLoader(partials(entry("partial", "P")));
+        Object ctx = context("lam", new Mustache.Lambda() {
+            public void execute (Template.Fragment frag, Writer out) throws IOException {
+                out.write(frag.decompile());
+            }
+        });
+        test(comp, "a\n  {{>partial}}b\n", "{{#lam}}\na\n  {{>partial}}\nb\n{{/lam}}\n", ctx);
+        test(comp, "a\n  {{<partial}}{{/partial}}b\n",
+             "{{#lam}}\na\n  {{<partial}}{{/partial}}\nb\n{{/lam}}\n", ctx);
     }
 
     @Test public void testLambdaDecompileParent () {
