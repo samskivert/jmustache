@@ -5,6 +5,7 @@
 package com.samskivert.mustache;
 
 import java.io.IOException;
+import java.io.StringReader;
 import java.io.Writer;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -117,6 +118,29 @@ public class MustacheTest extends SharedTests
         check("bar", tmpl.execute(new Object() {
             String foo = "bar";
         }));
+    }
+
+    @Test public void testTrailingBlanksAfterStandaloneTag () {
+        Mustache.Compiler compiler = Mustache.compiler().withLoader(name ->
+            new StringReader("a: 1\nb: 2" + (name.equals("q") ? "\n" : "")));
+        Object ctx = context("l", true, "f", false);
+        for (String template : new String[] {
+            "root:\n  {{>p}}", "root:\n  {{>q}}", "X\n  {{!n}}", "{{=<% %>=}}",
+            "X\n{{#l}}\na\n{{/l}}", "{{^f}}\na\n{{/f}}", "  {{<p}}{{/p}}"
+        }) {
+            String expected = compiler.compile(template).execute(ctx);
+            test(compiler, expected, template + " ", ctx);
+            test(compiler, expected, template + "\t", ctx);
+        }
+    }
+
+    @Test public void testTrailingBlanksAfterInlineTag () {
+        Object ctx = context("s", "value");
+        test("X value ", "X {{s}} ", ctx);
+        test(Mustache.compiler().withLoader(name -> new StringReader("a: 1\nb: 2")),
+             "X a: 1\nb: 2 ", "X {{>p}} ", ctx);
+        test("  ", "{{#s}} {{/s}} ", ctx);
+        test("X\n   ", "{{#s}}X\n  {{!n}} {{/s}}", ctx);
     }
 
     @Test public void testSectionWithNonFalseyZero () {

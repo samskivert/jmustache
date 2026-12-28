@@ -465,7 +465,14 @@ public class Mustache {
             StringSegment next = (nseg instanceof StringSegment) ? (StringSegment)nseg : null;
             // if we're at the top-level there are virtual "blank lines" before & after segs
             boolean prevBlank = ((pseg == null && top) || (prev != null && prev.trailsBlank()));
-            boolean nextBlank = ((nseg == null && top) || (next != null && next.leadsBlank()));
+            boolean last = nseg == null;
+            if (top && ii == ll-2 && next != null &&
+                StringSegment.blankPos(next._text, false, true) == 0) {
+                // Treat trailing blanks as EOF, but only discard them for standalone tags.
+                last = true;
+                next = new StringSegment("", false);
+            }
+            boolean nextBlank = ((last && top) || (next != null && next.leadsBlank()));
             // potentially trim around the open and close tags of a block segment
             if (seg instanceof StandaloneSection) {
                 StandaloneSection sect = (StandaloneSection)seg;
@@ -488,7 +495,7 @@ public class Mustache {
                 }
                 if (sect instanceof ParentTemplateSegment && ! indent.equals("")) {
                     ParentTemplateSegment pt = (ParentTemplateSegment) sect;
-                    segs[ii] = pt.indent(indent, pseg == null, nseg == null);
+                    segs[ii] = pt.indent(indent, pseg == null, last);
                 }
             }
 
@@ -501,7 +508,7 @@ public class Mustache {
                     if (!indent.equals("")) {
                         // the partial indents all of its lines, including the first
                         segs[ii-1] = prev.trimTrailBlank();
-                        include = include.indent(indent, true, nseg == null);
+                        include = include.indent(indent, true, last);
                         segs[ii] = include;
                     }
                     // We trim the end because partials follow standalone just like blocks.
