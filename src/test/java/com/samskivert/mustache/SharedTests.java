@@ -868,6 +868,7 @@ public abstract class SharedTests
         }, "str", "text");
         String[] tmpls = {
             "{{..}}", "{{#foo}}{{.bar}}{{/foo}}", "{{#foo}}{{bar..length}}{{/foo}}",
+            "{{foo.}}", "{{str.}}",
             "{{#foo}}{{{}}}{{/foo}}", "{{#str}}{{&}}{{/str}}"
         };
         for (String tmpl : tmpls) {
