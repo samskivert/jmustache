@@ -828,20 +828,28 @@ public class Mustache {
                         text.setLength(0);
                         accum.addFauxSegment(); // for newline trimming
                     } else {
-                        // if the delimiters are {{ and }}, and the tag starts with {{{ then
-                        // require that it end with }}} and disable escaping
-                        if (delims.isStaches() && text.length() > 0 &&
-                            text.charAt(0) == delims.start1) {
-                            // we've only parsed }} at this point, so we have to slurp in another
-                            // character from the input stream and check it
-                            int end3 = nextChar();
-                            if (end3 != '}') {
-                                String got = (end3 == -1) ? "" : String.valueOf((char)end3);
-                                throw new MustacheParseException(
-                                    "Invalid triple-mustache tag: {{" + text + "}}" + got, line);
+                        // {{{name}}} disables escaping, with custom delimiters it is <%{name}%>
+                        if (text.length() > 0 && text.charAt(0) == '{') {
+                            if (delims.endsWithBraces()) {
+                                // we've matched the } of the name as part of the end delimiter, so
+                                // we have to slurp in another character from the input stream and
+                                // check it
+                                int end3 = nextChar();
+                                if (end3 != '}') {
+                                    StringBuilder tag = new StringBuilder();
+                                    delims.addTag(' ', text.toString(), tag);
+                                    if (end3 != -1) tag.append((char)end3);
+                                    throw new MustacheParseException(
+                                        "Invalid triple-mustache tag: " + tag, line);
+                                }
+                                text.append('}');
                             }
                             // convert it into (equivalent) {{&text}} which addTagSegment handles
-                            text.replace(0, 1, "&");
+                            int last = text.length()-1;
+                            if (text.charAt(last) == '}') {
+                                text.setLength(last);
+                                text.setCharAt(0, '&');
+                            }
                         }
                         // process the tag between the mustaches
                         accum = accum.addTagSegment(text, line);
@@ -870,8 +878,8 @@ public class Mustache {
         public char start1 = '{', end1 = '}';
         public char start2 = '{', end2 = '}';
 
-        public boolean isStaches () {
-            return start1 == '{' && start2 == '{' && end1 == '}' && end2 == '}';
+        public boolean endsWithBraces () {
+            return end1 == '}' && (end2 == '}' || end2 == NO_CHAR);
         }
 
         public Delims updateDelims (String dtext) {
