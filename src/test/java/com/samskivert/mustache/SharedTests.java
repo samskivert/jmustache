@@ -477,6 +477,26 @@ public abstract class SharedTests
              context("one", "foo", "two", "bar"));
     }
 
+    @Test public void testTripleMustacheWithCustomDelims () {
+        Object ctx = context("a", "<b>");
+        test("<b> <b> &lt;b&gt;", "{{=<% %>=}}<%{a}%> <%{ a }%> <%a%>", ctx);
+        test("<b> &lt;b&gt;", "{{=| |=}}|{a}| |a|", ctx);
+        // the end delimiter starts with the brace that also closes the name
+        test("<b> &lt;b&gt;", "{{={ }=}}{{a}} {a}", ctx);
+        test("<b> &lt;b&gt;", "{{=[ }]=}}[{a}}] [a}]", ctx);
+        test(Mustache.compiler().withDelims("<% %>"), "<b>", "<%{a}%>", ctx);
+        test(Mustache.compiler().withDelims("[[ }}"), "<b> &lt;b&gt;", "[[{a}}} [[a}}", ctx);
+    }
+
+    @Test public void testInvalidTripleMustacheWithCustomDelims () {
+        try {
+            Mustache.compiler().withDelims("{ }").compile("{{foo}]");
+            fail("Expected MustacheParseException");
+        } catch (MustacheParseException e) {
+            check("Invalid triple-mustache tag: {{foo}] @ line 1", e.getMessage());
+        }
+    }
+
     @Test public void testDelimiterChangeMissingClosingEquals () {
         // without the closing '=' the last character of the new end delimiter used to be dropped,
         // so {{=<% %>}} silently set the end delimiter to '%'
