@@ -361,6 +361,30 @@ public abstract class SharedTests
                 entry("outer", "{{! c }}\n{{<p}}{{/p}}\nend\n"), entry("p", "p1\np2\n"));
     }
 
+    @Test public void testNewlineAfterInlineParentWithoutBlocks () {
+        Mustache.Compiler comp = Mustache.compiler().withLoader(partials(
+                entry("name", "Ann"), entry("btn", "[{{$label}}OK{{/label}}]"),
+                entry("outer", "Dear {{<name}}{{/name}}\nBye\n")));
+        Object ctx = context("show", true);
+        // the same as with a partial
+        test(comp, "Dear Ann\nBye", "Dear {{>name}}\nBye", ctx);
+        test(comp, "Dear Ann\nBye", "Dear {{<name}}{{/name}}\nBye", ctx);
+        test(comp, "Dear Ann\r\nBye", "Dear {{<name}}{{/name}}\r\nBye", ctx);
+        test(comp, "Dear Ann  \nBye", "Dear {{<name}}{{/name}}  \nBye", ctx);
+        test(comp, "Dear Ann\nBye", "Dear {{<name}} ignored {{/name}}\nBye", ctx);
+        test(comp, "[OK] [OK]\nBye", "{{<btn}}{{/btn}} {{<btn}}{{/btn}}\nBye", ctx);
+        test(comp, "- [OK]\nBye", "{{#show}}\n- {{<btn}}{{/btn}}\n{{/show}}\nBye", ctx);
+        test(comp, "  Dear Ann\n  Bye\n", "  {{>outer}}\n", ctx);
+    }
+
+    @Test public void testNewlineAfterStandaloneParentWithoutBlocks () {
+        Mustache.Compiler comp = Mustache.compiler().withLoader(partials(entry("p", "a\nb\n")));
+        test(comp, "a\nb\nBye", "{{<p}}{{/p}}\nBye", context());
+        test(comp, "a\nb\nBye", "{{<p}}\n{{/p}}\nBye", context());
+        test(comp, "Hi\n  a\n  b\nBye", "Hi\n  {{<p}}{{/p}}  \nBye", context());
+        test(comp, "Hi\r\na\nb\nBye", "Hi\r\n{{<p}}{{/p}}\r\nBye", context());
+    }
+
     @Test public void testIndentedParentWithOverriddenBlock () {
         Mustache.TemplateLoader loader = partials(
                 entry("page", "{{<layout}}{{$body}}\nB\n{{/body}}{{/layout}}\n"),
