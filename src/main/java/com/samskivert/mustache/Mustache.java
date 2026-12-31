@@ -488,8 +488,8 @@ public class Mustache {
                     if (!empty) sect.trimFirstBlank();
                     sect.standaloneStart(true);
                 }
-                if (nextBlank && sect.lastTrailsBlank()) {
-                    sect.trimLastBlank();
+                if (nextBlank && (empty ? prevBlank : sect.lastTrailsBlank())) {
+                    if (!empty) sect.trimLastBlank();
                     if (next != null) segs[ii+1] = next.trimLeadBlank();
                     sect.standaloneEnd(true);
                 }
@@ -1318,27 +1318,6 @@ public class Mustache {
             // The blocks we were given are not indented, so only the first line can be.
             return _comp.loadTemplate(_name).replaceBlocks(blocks).prepend(_indent);
         }
-        // Parents have an unusual condition
-        // where if they are empty the end tag still
-        // owns the following newline.
-        // Thus lastTrails and trimLast need custom behavior.
-        @Override public boolean lastTrailsBlank () {
-            Template.Segment[] _segs = _segs();
-            int lastIdx = _segs.length-1;
-
-            if (lastIdx < 0) {
-                return true;
-            }
-            if (!(_segs[lastIdx] instanceof StringSegment)) return false;
-            return ((StringSegment)_segs[lastIdx]).trailsBlank();
-        }
-        @Override public void trimLastBlank () {
-            Template.Segment[] _segs = _segs();
-            int idx = _segs.length-1;
-            if (idx < 0) return;
-            _segs[idx] = ((StringSegment)_segs[idx]).trimTrailBlank();
-        }
-
         @Override public ParentTemplateSegment replaceBlocks(Map<String, BlockSegment> blocks) {
             // the blocks we pass to our parent may themselves contain blocks that are
             // overridden further down the chain, e.g. {{$nested}} inside our {{$block}}
